@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Music Generation — Final Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --cream:   #FFF4D6;
+      --ink:     #15131C;
+      --blue:    #2E4BFF;
+      --pink:    #FF2E88;
+      --lime:    #C5F500;
+      --purple:  #7B2CBF;
+      --orange:  #FF6B1A;
+      --display: 'Bagel Fat One', system-ui, sans-serif;
+      --body:    'DM Sans', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--body);
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    /* Noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.05;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 50;
+    }
+
+    /* ============ SLIDES CONTAINER ============ */
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 60px 80px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      transform: translateX(40px);
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateX(0);
+    }
+
+    /* Theme variants */
+    .slide.t-cream  { background: var(--cream);  color: var(--ink); }
+    .slide.t-blue   { background: var(--blue);   color: var(--cream); }
+    .slide.t-pink   { background: var(--pink);   color: var(--cream); }
+    .slide.t-lime   { background: var(--lime);   color: var(--ink); }
+    .slide.t-purple { background: var(--purple); color: var(--cream); }
+    .slide.t-orange { background: var(--orange); color: var(--cream); }
+    .slide.t-ink    { background: var(--ink);    color: var(--cream); }
+
+    /* ============ TOP BAR ============ */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+    .topbar .l, .topbar .r { display: flex; gap: 20px; }
+    .topbar .pill {
+      padding: 5px 12px;
+      border: 2px solid currentColor;
+      border-radius: 999px;
+    }
+
+    /* ============ MAIN ============ */
+    .main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .display-xl {
+      font-family: var(--display);
+      font-size: clamp(80px, 12vw, 200px);
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .display-l {
+      font-family: var(--display);
+      font-size: clamp(60px, 8vw, 130px);
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .display-m {
+      font-family: var(--display);
+      font-size: clamp(40px, 5vw, 80px);
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .body-text {
+      font-family: var(--body);
+      font-weight: 500;
+      font-size: clamp(20px, 1.8vw, 28px);
+      max-width: 1000px;
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    /* ============ FOOTER ============ */
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.55;
+    }
+
+    /* ============ COMPONENTS ============ */
+    .keywords {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      max-width: 1100px;
+    }
+    .keyword {
+      padding: 14px 28px;
+      border: 3px solid currentColor;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: clamp(16px, 1.4vw, 22px);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .keyword.solid {
+      background: currentColor;
+    }
+    .keyword.solid span { color: var(--ink); }
+    .slide.t-cream .keyword.solid span,
+    .slide.t-lime .keyword.solid span { color: var(--cream); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 60px;
+      align-items: center;
+      max-width: 1300px;
+      width: 100%;
+    }
+    .grid-2 .versus {
+      font-family: var(--display);
+      font-size: clamp(60px, 7vw, 110px);
+      opacity: 0.4;
+    }
+    .grid-2 .col {
+      text-align: center;
+    }
+    .col-label {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 16px;
+    }
+    .col-headline {
+      font-family: var(--display);
+      font-size: clamp(36px, 4.5vw, 70px);
+      line-height: 1;
+      margin-bottom: 24px;
+    }
+    .col-body {
+      font-family: var(--body);
+      font-size: clamp(16px, 1.4vw, 22px);
+      font-weight: 500;
+      opacity: 0.85;
+      line-height: 1.4;
+    }
+
+    .phase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 900px;
+      width: 100%;
+    }
+    .phase {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 16px 24px;
+      border: 3px solid currentColor;
+      border-radius: 16px;
+    }
+    .phase-num {
+      font-family: var(--display);
+      font-size: clamp(40px, 4.5vw, 60px);
+      line-height: 1;
+      min-width: 60px;
+    }
+    .phase-name {
+      font-family: var(--mono);
+      font-size: clamp(18px, 1.6vw, 24px);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .phase-desc {
+      font-family: var(--body);
+      font-size: clamp(14px, 1.2vw, 18px);
+      font-weight: 500;
+      opacity: 0.7;
+      margin-left: auto;
+      text-align: right;
+      max-width: 50%;
+    }
+
+    /* Brain regions slide */
+    .brain {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      max-width: 1100px;
+      width: 100%;
+    }
+    .brain-region {
+      padding: 24px;
+      border: 3px solid currentColor;
+      border-radius: 16px;
+      text-align: center;
+    }
+    .brain-region .region-name {
+      font-family: var(--display);
+      font-size: clamp(22px, 2.2vw, 32px);
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+    .brain-region .region-fn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    /* Boden typology */
+    .boden-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 32px;
+      align-items: center;
+      padding: 18px 28px;
+      border: 3px solid currentColor;
+      border-radius: 16px;
+      max-width: 900px;
+      width: 100%;
+    }
+    .boden-row + .boden-row { margin-top: 14px; }
+    .boden-name {
+      font-family: var(--display);
+      font-size: clamp(28px, 3vw, 44px);
+      line-height: 1;
+    }
+    .boden-mark {
+      font-family: var(--display);
+      font-size: clamp(40px, 4vw, 64px);
+      line-height: 1;
+    }
+    .boden-row .small {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.6;
+      margin-top: 4px;
+    }
+
+    /* Title slide team */
+    .team {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 32px;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: clamp(13px, 1.1vw, 18px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      max-width: 900px;
+    }
+    .team span::before {
+      content: '·';
+      margin-right: 32px;
+      opacity: 0.4;
+    }
+    .team span:first-child::before { content: ''; margin: 0; }
+
+    /* Demo slide special */
+    .demo-mic {
+      font-size: clamp(140px, 18vw, 280px);
+      animation: wiggle 1.2s ease-in-out infinite;
+      display: inline-block;
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-8deg); }
+      50%      { transform: rotate(8deg); }
+    }
+
+    .slide.t-pink .demo-mic { filter: drop-shadow(0 0 20px rgba(0,0,0,0.2)); }
+
+    /* Stat callout */
+    .stat-row {
+      display: flex;
+      gap: 60px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 1100px;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--display);
+      font-size: clamp(60px, 8vw, 130px);
+      line-height: 1;
+    }
+    .stat-label {
+      font-family: var(--mono);
+      font-size: clamp(13px, 1.1vw, 17px);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-top: 8px;
+      max-width: 250px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Two case-study cards */
+    .case-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      max-width: 1300px;
+      width: 100%;
+    }
+    .case-card {
+      padding: 32px;
+      border: 3px solid currentColor;
+      border-radius: 20px;
+    }
+    .case-name {
+      font-family: var(--display);
+      font-size: clamp(32px, 3.2vw, 50px);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .case-tag {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 18px;
+    }
+    .case-body {
+      font-family: var(--body);
+      font-size: clamp(15px, 1.2vw, 19px);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    /* Timeline */
+    .timeline {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 40px;
+      align-items: center;
+      max-width: 1200px;
+      width: 100%;
+    }
+    .timeline-arrow {
+      font-family: var(--display);
+      font-size: clamp(60px, 8vw, 110px);
+      opacity: 0.4;
+    }
+    .era {
+      padding: 32px;
+      border: 3px solid currentColor;
+      border-radius: 20px;
+      text-align: center;
+    }
+    .era-year {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      opacity: 0.6;
+      margin-bottom: 10px;
+    }
+    .era-name {
+      font-family: var(--display);
+      font-size: clamp(32px, 3.5vw, 56px);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+    .era-desc {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      opacity: 0.85;
+    }
+
+    /* Ethics two-up */
+    .split-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      max-width: 1200px;
+      width: 100%;
+    }
+    .split-block {
+      padding: 30px;
+      border: 3px solid currentColor;
+      border-radius: 20px;
+    }
+    .split-eye {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 12px;
+    }
+    .split-head {
+      font-family: var(--display);
+      font-size: clamp(32px, 3.2vw, 48px);
+      line-height: 1;
+      margin-bottom: 14px;
+    }
+    .split-body {
+      font-family: var(--body);
+      font-size: clamp(15px, 1.3vw, 19px);
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    /* Conclusion line */
+    .conclusion-line {
+      display: flex;
+      gap: 32px;
+      align-items: baseline;
+      font-family: var(--display);
+      font-size: clamp(60px, 9vw, 150px);
+      line-height: 1;
+    }
+    .conclusion-line .accent { color: var(--pink); }
+    .slide.t-cream .conclusion-line .accent { color: var(--pink); }
+
+    /* Slide counter */
+    .counter {
+      position: fixed;
+      bottom: 20px;
+      right: 28px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      opacity: 0.4;
+      z-index: 100;
+      color: inherit;
+    }
+    .slide.t-cream ~ .counter,
+    .slide.t-lime ~ .counter { color: var(--ink); }
+  </style>
+</head>
+<body>
+
+  <div class="deck" id="deck">
+
+    <!-- ========== SLIDE 1 — TITLE ========== -->
+    <section class="slide t-cream active" data-presenter="ALL">
+      <div class="topbar">
+        <div class="l">
+          <span>PEAID · FINAL PROJECT</span>
+        </div>
+        <div class="r">
+          <span class="pill">2025</span>
+        </div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">AI MUSIC GENERATION</div>
+        <h1 class="display-xl">CREATIVITY,<br/>COGNITION,<br/>&amp; THE MACHINE</h1>
+        <div class="team">
+          <span>SALMA NSOUR</span>
+          <span>ISSAM ARIDA</span>
+          <span>LAMA MOUCATTASH</span>
+          <span>SANAD BILLEH</span>
+          <span>NIKOLOZ CHACHIA</span>
+        </div>
+      </div>
+      <div class="footer">
+        <span>01 / 18</span>
+        <span>SPACE TO ADVANCE</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 2 — THE QUESTION ========== -->
+    <section class="slide t-blue" data-presenter="SALMA">
+      <div class="topbar">
+        <div class="l"><span>INTRODUCTION</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">THE QUESTION</div>
+        <h2 class="display-xl">WHAT&nbsp;DOES<br/>IT&nbsp;MEAN<br/>TO&nbsp;BE&nbsp;<em style="font-style:normal;color:var(--lime);">CREATIVE?</em></h2>
+      </div>
+      <div class="footer">
+        <span>02 / 18</span>
+        <span>INTRODUCTION</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 3 — OUR ARGUMENT ========== -->
+    <section class="slide t-orange" data-presenter="SALMA">
+      <div class="topbar">
+        <div class="l"><span>OUR ARGUMENT</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">IN ONE LINE</div>
+        <h2 class="display-l">AI&nbsp;REPLICATES<br/><span style="color:var(--ink);">STRUCTURE.</span></h2>
+        <h2 class="display-l">HUMANS&nbsp;CREATE<br/><span style="color:var(--lime);">MEANING.</span></h2>
+      </div>
+      <div class="footer">
+        <span>03 / 18</span>
+        <span>INTRODUCTION</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 4 — HOW WE GOT HERE ========== -->
+    <section class="slide t-purple" data-presenter="SALMA">
+      <div class="topbar">
+        <div class="l"><span>SECTION 2 · CONCEPTUAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">FROM RULES TO PATTERNS</div>
+        <div class="timeline">
+          <div class="era">
+            <div class="era-year">1950s — 2010s</div>
+            <div class="era-name">Rules</div>
+            <div class="era-desc">Music theory hard-coded.<br/>Rigid. Mechanical.</div>
+          </div>
+          <div class="timeline-arrow">→</div>
+          <div class="era">
+            <div class="era-year">2017 — NOW</div>
+            <div class="era-name">Patterns</div>
+            <div class="era-desc">Statistical learning.<br/>Fluid. Convincing.</div>
+          </div>
+        </div>
+        <div class="body-text">Same goal underneath: match patterns. Not understand them.</div>
+      </div>
+      <div class="footer">
+        <span>04 / 18</span>
+        <span>CONCEPTUAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 5 — KEY TERMS ========== -->
+    <section class="slide t-cream" data-presenter="SALMA">
+      <div class="topbar">
+        <div class="l"><span>SECTION 2 · CONCEPTUAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">THE VOCABULARY</div>
+        <div class="keywords">
+          <div class="keyword">TOKENS</div>
+          <div class="keyword">LATENT SPACE</div>
+          <div class="keyword">CONDITIONING</div>
+          <div class="keyword">DIFFUSION</div>
+          <div class="keyword">AUTO-REGRESSIVE</div>
+          <div class="keyword">ENCODEC</div>
+        </div>
+        <div class="body-text">Six terms. They explain how every modern music model works.</div>
+      </div>
+      <div class="footer">
+        <span>05 / 18</span>
+        <span>CONCEPTUAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 6 — BRAIN ON MUSIC ========== -->
+    <section class="slide t-pink" data-presenter="ISSAM">
+      <div class="topbar">
+        <div class="l"><span>SECTION 3 · BIOLOGICAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">FIVE SYSTEMS, ONE EXPERIENCE</div>
+        <div class="brain">
+          <div class="brain-region">
+            <div class="region-name">Auditory<br/>Cortex</div>
+            <div class="region-fn">Predicts what comes next</div>
+          </div>
+          <div class="brain-region">
+            <div class="region-name">Limbic<br/>System</div>
+            <div class="region-fn">Genuine emotion</div>
+          </div>
+          <div class="brain-region">
+            <div class="region-name">Hippocampus</div>
+            <div class="region-fn">Autobiographical memory</div>
+          </div>
+          <div class="brain-region">
+            <div class="region-name">DMN + ECN</div>
+            <div class="region-fn">Generate &amp; evaluate</div>
+          </div>
+          <div class="brain-region">
+            <div class="region-name">Motor<br/>Cortex</div>
+            <div class="region-fn">Embodied performance</div>
+          </div>
+          <div class="brain-region" style="background:currentColor;color:var(--pink);">
+            <div class="region-name" style="color:var(--cream);">All five<br/>at once</div>
+            <div class="region-fn" style="color:var(--cream);opacity:0.85;">Music is emergent</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>06 / 18</span>
+        <span>BIOLOGICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 7 — PREDICTION ENGINE ========== -->
+    <section class="slide t-blue" data-presenter="ISSAM">
+      <div class="topbar">
+        <div class="l"><span>SECTION 3 · BIOLOGICAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">THE BRIDGE TO AI</div>
+        <h2 class="display-l">YOUR&nbsp;BRAIN&nbsp;IS<br/>PREDICTING&nbsp;THE&nbsp;NEXT&nbsp;NOTE<br/><span style="color:var(--lime);">RIGHT&nbsp;NOW.</span></h2>
+        <div class="keywords">
+          <div class="keyword">VUUST 2022</div>
+          <div class="keyword">HURON 2006</div>
+          <div class="keyword">KOELSCH 2012</div>
+        </div>
+        <div class="body-text">Predictive coding. The brain and the transformer share the form. Not the substrate.</div>
+      </div>
+      <div class="footer">
+        <span>07 / 18</span>
+        <span>BIOLOGICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 8 — WHY THE BRAIN MATTERS ========== -->
+    <section class="slide t-lime" data-presenter="ISSAM">
+      <div class="topbar">
+        <div class="l"><span>SECTION 3 · BIOLOGICAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">THE GAP</div>
+        <div class="grid-2">
+          <div class="col">
+            <div class="col-label">HUMAN</div>
+            <div class="col-headline">Emotion<br/>Memory<br/>Embodiment<br/>Intention</div>
+          </div>
+          <div class="versus">vs</div>
+          <div class="col">
+            <div class="col-label">AI</div>
+            <div class="col-headline">Statistics</div>
+            <div class="col-body">Token frequencies over a training corpus. Nothing else.</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>08 / 18</span>
+        <span>BIOLOGICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 9 — HOW AI MAKES MUSIC ========== -->
+    <section class="slide t-purple" data-presenter="LAMA">
+      <div class="topbar">
+        <div class="l"><span>SECTION 4 · TECHNICAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">TWO ARCHITECTURES</div>
+        <div class="split-2">
+          <div class="split-block">
+            <div class="split-eye">PREDICTIVE</div>
+            <div class="split-head">Transformer</div>
+            <div class="split-body">Token by token. Look back, predict forward. MusicGen, Suno, Udio.</div>
+          </div>
+          <div class="split-block">
+            <div class="split-eye">DENOISING</div>
+            <div class="split-head">Diffusion</div>
+            <div class="split-body">Start from noise. Remove it gradually. AudioLDM, MusicLM.</div>
+          </div>
+        </div>
+        <div class="body-text">Both are single-pass. Neither deliberates. Neither revises.</div>
+      </div>
+      <div class="footer">
+        <span>09 / 18</span>
+        <span>TECHNICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 10 — OUR FRAMEWORK ========== -->
+    <section class="slide t-orange" data-presenter="LAMA">
+      <div class="topbar">
+        <div class="l"><span>SECTION 4 · OUR CONTRIBUTION</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">A BIOLOGICALLY-INSPIRED COMPOSER</div>
+        <div class="phase-list">
+          <div class="phase">
+            <div class="phase-num">1</div>
+            <div class="phase-name">Divergent generation</div>
+            <div class="phase-desc">→ DMN</div>
+          </div>
+          <div class="phase">
+            <div class="phase-num">2</div>
+            <div class="phase-name">Evaluative filtering</div>
+            <div class="phase-desc">→ ECN</div>
+          </div>
+          <div class="phase">
+            <div class="phase-num">3</div>
+            <div class="phase-name">Memory integration</div>
+            <div class="phase-desc">→ Hippocampus</div>
+          </div>
+          <div class="phase">
+            <div class="phase-num">4</div>
+            <div class="phase-name">Affective conditioning</div>
+            <div class="phase-desc">→ Limbic system</div>
+          </div>
+          <div class="phase">
+            <div class="phase-num">5</div>
+            <div class="phase-name">Embodied feedback</div>
+            <div class="phase-desc">→ Sensorimotor</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>10 / 18</span>
+        <span>TECHNICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 11 — THE GAP ========== -->
+    <section class="slide t-pink" data-presenter="LAMA">
+      <div class="topbar">
+        <div class="l"><span>SECTION 4 · TECHNICAL</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">EVEN PERFECT ENGINEERING CAN'T ENGINEER</div>
+        <div class="keywords">
+          <div class="keyword solid"><span>INTENTION</span></div>
+          <div class="keyword solid"><span>CONSCIOUSNESS</span></div>
+          <div class="keyword solid"><span>LIVED EXPERIENCE</span></div>
+        </div>
+        <div class="body-text">The framework names the gap. It does not close it.</div>
+      </div>
+      <div class="footer">
+        <span>11 / 18</span>
+        <span>TECHNICAL</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 12 — DEMO HANDOFF ========== -->
+    <section class="slide t-pink" data-presenter="SANAD">
+      <div class="topbar">
+        <div class="l"><span>SECTION 5 · LIVE DEMONSTRATION</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="demo-mic">🎤</div>
+        <h2 class="display-xl">DEMO</h2>
+        <div class="body-text">Two songs. Cut at the build. You sing, then we reveal both continuations.</div>
+      </div>
+      <div class="footer">
+        <span>12 / 18</span>
+        <span>LIVE DEMONSTRATION</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 13 — TWO TESTS, ONE FINDING ========== -->
+    <section class="slide t-lime" data-presenter="SANAD">
+      <div class="topbar">
+        <div class="l"><span>SECTION 5 · WHAT TWO TESTS SHOWED</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">TWO TESTS · ONE FINDING</div>
+        <div class="split-2">
+          <div class="split-block">
+            <div class="split-eye">LIVE DEMO · JUST NOW</div>
+            <div class="split-head">You knew<br/>the songs.</div>
+            <div class="split-body">With your own memory as the reference, the gap was immediately audible. Stylistically right, emotionally a step to the side.</div>
+          </div>
+          <div class="split-block">
+            <div class="split-eye">PILOT · n = 20 · UNFAMILIAR PIECES</div>
+            <div class="split-head">53%<br/><span style="font-size:0.55em;opacity:0.7;">identification at chance</span></div>
+            <div class="split-body">Listeners couldn't tell which was AI. But still rated AI <strong>2.8 vs 3.6</strong> on originality. Sensed without being seen.</div>
+          </div>
+        </div>
+        <div class="body-text"><strong>Whether you know the source or not, the gap is real.</strong></div>
+      </div>
+      <div class="footer">
+        <span>13 / 18</span>
+        <span>CASE STUDIES</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 14 — AI IN THE WILD ========== -->
+    <section class="slide t-blue" data-presenter="SANAD">
+      <div class="topbar">
+        <div class="l"><span>SECTION 5 · CASE STUDIES</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">AI MUSIC IN THE REAL WORLD</div>
+        <div class="case-grid">
+          <div class="case-card">
+            <div class="case-tag">VIRTUAL ARTIST</div>
+            <div class="case-name">Xania Monet</div>
+            <div class="case-body">AI voice. Human poet. Charts and radio play. Authorship gets blurry.</div>
+          </div>
+          <div class="case-card">
+            <div class="case-tag">ADAPTIVE AUDIO</div>
+            <div class="case-name">Game soundtracks</div>
+            <div class="case-body">Mubert, AIVA, Unity Muse. Music that reacts to gameplay state in real time.</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>14 / 18</span>
+        <span>CASE STUDIES</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 15 — IS IT CREATIVITY? ========== -->
+    <section class="slide t-orange" data-presenter="NIKOLOZ">
+      <div class="topbar">
+        <div class="l"><span>SECTION 6 · ETHICS</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">BODEN'S TYPOLOGY OF CREATIVITY</div>
+        <div style="display:flex;flex-direction:column;gap:14px;width:100%;align-items:center;">
+          <div class="boden-row">
+            <div>
+              <div class="boden-name">Combinational</div>
+              <div class="small">New mixes of familiar ideas</div>
+            </div>
+            <div class="boden-mark">✓</div>
+          </div>
+          <div class="boden-row">
+            <div>
+              <div class="boden-name">Exploratory</div>
+              <div class="small">Probing within a framework</div>
+            </div>
+            <div class="boden-mark">~</div>
+          </div>
+          <div class="boden-row">
+            <div>
+              <div class="boden-name">Transformational</div>
+              <div class="small">Changing the framework itself</div>
+            </div>
+            <div class="boden-mark">✗</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>15 / 18</span>
+        <span>ETHICS</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 16 — WHO OWNS IT? ========== -->
+    <section class="slide t-purple" data-presenter="NIKOLOZ">
+      <div class="topbar">
+        <div class="l"><span>SECTION 6 · ETHICS</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">COPYRIGHT &amp; AUTHORSHIP</div>
+        <div class="keywords">
+          <div class="keyword">HUMAN AUTHOR REQUIRED</div>
+          <div class="keyword">SUNO &amp; UDIO SUED</div>
+          <div class="keyword">FILTERS BLOCK FAMOUS SONGS</div>
+        </div>
+        <div class="body-text">Our own demo had to hum the melody and rewrite the lyrics. The platform itself draws the line we're talking about.</div>
+      </div>
+      <div class="footer">
+        <span>16 / 18</span>
+        <span>ETHICS</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 17 — THE COST ========== -->
+    <section class="slide t-pink" data-presenter="NIKOLOZ">
+      <div class="topbar">
+        <div class="l"><span>SECTION 6 · ETHICS</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">WHO PAYS</div>
+        <div class="split-2">
+          <div class="split-block">
+            <div class="split-eye">DISPLACEMENT</div>
+            <div class="split-head">Session musicians</div>
+            <div class="split-body">Session players, stock-music writers, jingle composers. Hits the bottom hardest.</div>
+          </div>
+          <div class="split-block">
+            <div class="split-eye">HOMOGENISATION</div>
+            <div class="split-head">Cultural narrowing</div>
+            <div class="split-body">Western pop dominates training data. Non-Western traditions get marginalised.</div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <span>17 / 18</span>
+        <span>ETHICS</span>
+      </div>
+    </section>
+
+    <!-- ========== SLIDE 18 — CONCLUSION ========== -->
+    <section class="slide t-cream" data-presenter="ALL">
+      <div class="topbar">
+        <div class="l"><span>CONCLUSION</span></div>
+        <div class="r"></div>
+      </div>
+      <div class="main">
+        <div class="eyebrow">IN THE END</div>
+        <div class="conclusion-line">
+          <span>AI&nbsp;PREDICTS.</span>
+        </div>
+        <div class="conclusion-line">
+          <span class="accent">HUMANS&nbsp;MEAN.</span>
+        </div>
+        <div class="body-text" style="margin-top:40px;">Thank you. Questions?</div>
+      </div>
+      <div class="footer">
+        <span>18 / 18</span>
+        <span>END</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    let current = 0;
+
+    function go(i) {
+      if (i < 0 || i >= slides.length) return;
+      slides[current].classList.remove('active');
+      current = i;
+      slides[current].classList.add('active');
+      document.body.style.background = getComputedStyle(slides[current]).backgroundColor;
+    }
+
+    function next() { go(Math.min(current + 1, slides.length - 1)); }
+    function prev() { go(Math.max(current - 1, 0)); }
+
+    document.addEventListener('keydown', (e) => {
+      switch (e.key) {
+        case ' ':
+        case 'ArrowRight':
+        case 'PageDown':
+          e.preventDefault(); next(); break;
+        case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault(); prev(); break;
+        case 'Home':
+          go(0); break;
+        case 'End':
+          go(slides.length - 1); break;
+        case 'f':
+        case 'F':
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(()=>{});
+          } else {
+            document.exitFullscreen().catch(()=>{});
+          }
+          break;
+      }
+      // Number keys 1-9 jump to slides
+      const num = parseInt(e.key);
+      if (!isNaN(num) && num >= 1 && num <= 9) {
+        go(num - 1);
+      }
+    });
+
+    // Set initial body background
+    document.body.style.background = getComputedStyle(slides[0]).backgroundColor;
+  </script>
+</body>
+</html>
